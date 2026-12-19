@@ -1,0 +1,63 @@
+// Run a search across sources: one task per ref x source, at most 4 at a time.
+import { channelName, searchTelegram } from './telegram.mjs';
+import { siteName, searchWoo } from './woocommerce.mjs';
+
+const CONCURRENCY = 4;
+const DEFAULT_TELEGRAM_DAYS = 30;
+
+async function pool(tasks, limit) {
+  const out = new Array(tasks.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < tasks.length) {
+      const i = next++;
+      out[i] = await tasks[i]();
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, worker));
+  return out;
+}
+
+const time = (r) => (r.date_posted ? new Date(r.date_posted).getTime() : -Infinity);
+
+// Returns {results, warnings, errors, failed}; `failed` is true when every task failed.
+export async function runSearch({ refs, since, telegram, woocommerce, fetch, userAgent, now = new Date(), maxPages }) {
+  const sinceDate = since ? new Date(`${since}T00:00:00+08:00`) : undefined;
+  const telegramSince = sinceDate ?? new Date(now.getTime() - DEFAULT_TELEGRAM_DAYS * 864e5);
+
+  const catalogCache = new Map();
+  const jobs = [];
+  for (const ref of refs) {
+    for (const c of telegram) {
+      const channel = channelName(c);
+      jobs.push({ source: channel, run: () => searchTelegram({ channel, ref, since: telegramSince, fetch, userAgent, maxPages }) });
+    }
+    for (const site of woocommerce) {
+      jobs.push({ source: siteName(site), run: () => searchWoo({ site, ref, since: sinceDate, fetch, userAgent, cache: catalogCache }) });
+    }
+  }
+
+  const outcomes = await pool(
+    jobs.map((job) => () => job.run().then((value) => ({ value }), (err) => ({ error: { source: job.source, message: err.message } }))),
+    CONCURRENCY,
+  );
+
+  const seen = new Set();
+  const results = [];
+  const warnings = [];
+  const errors = [];
+  for (const o of outcomes) {
+    if (o.error) {
+      errors.push(o.error);
+      continue;
+    }
+    warnings.push(...o.value.warnings);
+    for (const r of o.value.results) {
+      if (seen.has(r.permalink)) continue;
+      seen.add(r.permalink);
+      results.push(r);
+    }
+  }
+  results.sort((a, b) => time(b) - time(a));
+  return { results, warnings, errors, failed: jobs.length > 0 && errors.length === jobs.length };
+}

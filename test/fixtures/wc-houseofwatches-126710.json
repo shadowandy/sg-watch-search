@@ -1,0 +1,81 @@
+[
+  {
+    "id": 13625,
+    "name": "Rolex GMT Master II Batman Oyster 126710BLNR",
+    "permalink": "https://houseofwatches.sg/product/rolex-gmt-master-ii-batman-oyster-126710blnr-87/",
+    "sku": "HS24743",
+    "short_description": "<p>Almost New</p>",
+    "prices": {
+      "price": "2125000",
+      "currency_code": "SGD",
+      "currency_minor_unit": 2
+    },
+    "is_in_stock": true,
+    "tags": [
+      {
+        "name": "GMT Master II"
+      }
+    ],
+    "attributes": []
+  },
+  {
+    "id": 13610,
+    "name": "Rolex GMT Master II Batman Oyster 126710BLNR",
+    "permalink": "https://houseofwatches.sg/product/rolex-gmt-master-ii-batman-oyster-126710blnr-86/",
+    "sku": "HS24812",
+    "short_description": "<p>Brand New</p>",
+    "prices": {
+      "price": "2280000",
+      "currency_code": "SGD",
+      "currency_minor_unit": 2
+    },
+    "is_in_stock": true,
+    "tags": [
+      {
+        "name": "GMT Master II"
+      }
+    ],
+    "attributes": []
+  },
+  {
+    "id": 13855,
+    "name": "Rolex Gmt Master II Bruce Wayne Oyster 126710GRNR",
+    "permalink": "https://houseofwatches.sg/product/rolex-gmt-master-ii-bruce-wayne-oyster-126710grnr-2/",
+    "sku": "HS24925",
+    "short_description": "<p>Brand New</p>",
+    "prices": {
+      "price": "2325000",
+      "currency_code": "SGD",
+      "currency_minor_unit": 2
+    },
+    "is_in_stock": true,
+    "tags": [
+      {
+        "name": "GMT Master II"
+      }
+    ],
+    "attributes": []
+  },
+  {
+    "id": 5540,
+    "name": "Rolex GMT Master II Batman Oyster 126710BLNR",
+    "permalink": "https://houseofwatches.sg/product/rolex-gmt-master-ii-batman-oyster-126710blnr-17/",
+    "sku": "HS20734",
+    "short_description": "<p>Brand New</p>",
+    "prices": {
+      "price": "0",
+      "currency_code": "SGD",
+      "currency_minor_unit": 2
+    },
+    "is_in_stock": true,
+    "tags": [
+      {
+        "name": "GMT Master II"
+      },
+      {
+        "name": "Pre-Order"
+      }
+    ],
+    "attributes": []
+  }
+]

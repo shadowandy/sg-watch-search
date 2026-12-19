@@ -1,0 +1,60 @@
+[
+  {
+    "id": 501,
+    "name": "Nautilus 5711/1A",
+    "permalink": "https://shop.example.com/product/nautilus-5711/",
+    "sku": "PP-5711-1A",
+    "short_description": "<ul class=\"product-icons\"><li class=\"new\"> Like New </li></ul><p>Full set</p>",
+    "prices": { "price": "1880000", "currency_code": "HKD", "currency_minor_unit": 0 }
+  },
+  {
+    "id": 502,
+    "name": "Aquanaut 57110",
+    "permalink": "https://shop.example.com/product/aquanaut/",
+    "sku": "PP-57110",
+    "short_description": "",
+    "prices": { "price": "9900000", "currency_code": "SGD", "currency_minor_unit": 2 }
+  },
+  {
+    "id": 503,
+    "name": "Nautilus price on request",
+    "permalink": "https://shop.example.com/product/nautilus-por/",
+    "sku": "",
+    "short_description": "<p>Ref 5711/1A-010, price on request</p>",
+    "prices": { "price": "10000", "currency_code": "SGD", "currency_minor_unit": 2 }
+  },
+  {
+    "id": 504,
+    "name": "Nautilus 5711 out of stock",
+    "permalink": "https://shop.example.com/product/nautilus-oos/",
+    "sku": "",
+    "short_description": "",
+    "prices": { "price": "15000000", "currency_code": "SGD", "currency_minor_unit": 2 },
+    "is_in_stock": false
+  },
+  {
+    "id": 505,
+    "name": "Nautilus 5711 tagged sold",
+    "permalink": "https://shop.example.com/product/nautilus-tag/",
+    "sku": "",
+    "short_description": "",
+    "prices": { "price": "15000000", "currency_code": "SGD", "currency_minor_unit": 2 },
+    "tags": [{ "name": "SOLD" }]
+  },
+  {
+    "id": 506,
+    "name": "Nautilus 5711 zero price",
+    "permalink": "https://shop.example.com/product/nautilus-zero/",
+    "sku": "",
+    "short_description": "",
+    "prices": { "price": "0", "currency_code": "SGD", "currency_minor_unit": 2 }
+  },
+  {
+    "id": 507,
+    "name": "Nautilus 5711 empty price",
+    "permalink": "https://shop.example.com/product/nautilus-empty/",
+    "sku": "",
+    "short_description": "",
+    "prices": { "price": "", "currency_code": "SGD", "currency_minor_unit": 2 }
+  }
+]
