@@ -7,7 +7,7 @@ const SYN = fixture('tg-synthetic.html');
 const EMPTY = fixture('tg-timesavenue-126710-empty.html');
 const NOW = new Date('2026-12-19T12:00:00+08:00');
 
-test('merges refs, keeps one result per permalink (first ref wins), sorts newest first', async () => {
+test('merges refs, keeps one result per permalink (first ref wins), sorts by condition tier', async () => {
   const fetch = fakeFetch([['t.me/s/examplechan', { body: SYN }]]);
   const out = await runSearch({ refs: ['126710GRNR', '126710BLNR'], telegram: ['examplechan'], woocommerce: [], fetch, now: NOW });
   assert.deepEqual(
@@ -29,7 +29,7 @@ test('default Telegram window is the last 30 days; --since applies to all source
   assert.deepEqual(since.results.map((r) => r.permalink), ['https://t.me/examplechan/102']);
 });
 
-test('null dates sort last', async () => {
+test('results are sorted by condition tier, dated, then price', async () => {
   const fetch = fakeFetch([
     ['t.me/s/', { body: SYN }],
     ['/wc/store/', { body: [{ id: 1, name: '126710BLNR', permalink: 'https://w.example/p/1', sku: 'x', short_description: '', prices: null }], headers: { 'X-WP-TotalPages': '1' } }],
@@ -65,4 +65,15 @@ test('runs at most 4 sources concurrently', async () => {
   };
   await runSearch({ refs: ['5711'], telegram: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], woocommerce: [], fetch, now: NOW });
   assert.equal(peak, 4);
+});
+
+test('each result carries matched_nickname right after matched_ref (null when the ref was typed)', async () => {
+  const fetch = fakeFetch([['t.me/s/examplechan', { body: SYN }]]);
+  const out = await runSearch({
+    refs: ['126710GRNR', '126710BLNR'], nicknameOf: { '126710GRNR': 'Bruce Wayne' }, telegram: ['examplechan'], woocommerce: [], fetch, now: NOW,
+  });
+  assert.deepEqual(out.results.map((r) => r.matched_nickname), ['Bruce Wayne', 'Bruce Wayne']);
+  assert.deepEqual(Object.keys(out.results[0]).slice(2, 4), ['matched_ref', 'matched_nickname']);
+  const typed = await runSearch({ refs: ['126710BLNR'], telegram: ['examplechan'], woocommerce: [], fetch, now: NOW });
+  assert.ok(typed.results.length > 0 && typed.results.every((r) => r.matched_nickname === null));
 });

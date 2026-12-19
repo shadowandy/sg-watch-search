@@ -2,10 +2,13 @@
 import { get, decodeHtml, htmlToText } from './http.mjs';
 import { splitRef, matchRef } from './ref.mjs';
 import { extractCondition } from './condition.mjs';
+import { extractDated } from './dated.mjs';
 
 const PER_PAGE = 100; // Store API maximum
 const CATALOG_PAGE_CAP = 20;
 const MIN_PRICE = 1000; // below this a price is a placeholder, not an asking price
+// Sites whose dated appears only on the product page, not in the Store API text.
+const DATED_ON_PAGE = new Set(['watchexchange.sg']);
 
 export function siteBase(input) {
   const s = String(input).trim().replace(/\/+$/, '');
@@ -74,6 +77,15 @@ function conditionOf(p, name) {
   return extractCondition(htmlToText(p.short_description ?? '')) ?? extractCondition(name);
 }
 
+// Dated from the short description, else the long one (houseofwatches.sg, horologymaison.com).
+function datedOf(p) {
+  for (const html of [p.short_description, p.description]) {
+    const d = extractDated(htmlToText(html ?? ''), { title: false });
+    if (d) return d;
+  }
+  return null;
+}
+
 const slugOf = (permalink) => String(permalink ?? '').split('/').filter(Boolean).pop() ?? '';
 
 // Search one site for one ref. Returns {results, warnings}; throws on Store API failure.
@@ -110,10 +122,27 @@ export async function searchWoo({ site, ref, since, fetch, userAgent, cache = ne
     warnings.push({ source, message: `date lookup failed: ${err.message}` });
   }
 
+  const kept = matched.filter(({ p }) => {
+    const date = dates.get(p.id);
+    return !(since && date && new Date(date) < since);
+  });
+
+  // One page fetch per kept listing, only on sites that publish dated there.
+  const pageDated = new Map();
+  if (DATED_ON_PAGE.has(source)) {
+    await Promise.all(kept.map(async ({ p }) => {
+      try {
+        const html = await (await get(fetch, p.permalink, userAgent)).text();
+        pageDated.set(p.id, extractDated(htmlToText(html), { title: false }));
+      } catch (err) {
+        warnings.push({ source, message: `dated lookup failed: ${err.message}` });
+      }
+    }));
+  }
+
   const results = [];
-  for (const { p, name, match } of matched) {
+  for (const { p, name, match } of kept) {
     const date = dates.get(p.id) ?? null;
-    if (since && date && new Date(date) < since) continue;
     const price = priceOf(p.prices);
     const flags = [];
     if (!price) flags.push('no_price');
@@ -124,6 +153,7 @@ export async function searchWoo({ site, ref, since, fetch, userAgent, cache = ne
       source_type: 'woocommerce',
       matched_ref: ref,
       condition: conditionOf(p, name),
+      dated: pageDated.get(p.id) ?? datedOf(p),
       price,
       link: p.permalink,
       permalink: p.permalink,
