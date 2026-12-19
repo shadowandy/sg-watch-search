@@ -7,7 +7,7 @@ import { parseArgs, USAGE } from './lib/args.mjs';
 import { loadConfig } from './lib/config.mjs';
 import { expandModels } from './lib/nicknames.mjs';
 import { runSearch } from './lib/search.mjs';
-import { formatLine } from './lib/format.mjs';
+import { formatReport } from './lib/format.mjs';
 
 export async function main(argv, io = {}) {
   const {
@@ -30,19 +30,18 @@ export async function main(argv, io = {}) {
     return 1;
   }
 
-  const { refs, warnings: modelWarnings } = expandModels(args.model, config.nicknames);
+  const { refs, nicknameOf, warnings: modelWarnings } = expandModels(args.model, config.nicknames);
   const telegram = args.source === 'woocommerce' ? [] : args.channels ?? config.telegram;
   const woocommerce = args.source === 'telegram' ? [] : args.sites ?? config.woocommerce;
-  const out = await runSearch({ refs, since: args.since, telegram, woocommerce, fetch, userAgent: config.userAgent, now });
+  const out = await runSearch({ refs, nicknameOf, since: args.since, telegram, woocommerce, fetch, userAgent: config.userAgent, now });
   const warnings = [...modelWarnings, ...out.warnings];
-  const line = (x) => `[${x.source}] ${x.message}\n`;
 
   if (args.json) {
     stdout(`${JSON.stringify({ results: out.results, warnings, errors: out.errors }, null, 2)}\n`);
-    out.errors.forEach((e) => stderr(line(e)));
+    out.errors.forEach((e) => stderr(`[${e.source}] ${e.message}\n`));
   } else {
-    out.results.forEach((r) => stdout(`${formatLine(r)}\n`));
-    [...warnings, ...out.errors].forEach((x) => stderr(line(x)));
+    // Warnings and errors are listed in the report's Coverage section on stdout.
+    stdout(formatReport({ refs, results: out.results, warnings, errors: out.errors }));
     if (out.results.length === 0) stderr('No listings found.\n');
   }
   return out.failed ? 1 : 0;

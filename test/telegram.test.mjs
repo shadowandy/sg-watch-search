@@ -63,6 +63,7 @@ test('searchTelegram stops at the first page older than since', async () => {
     source_type: 'telegram',
     matched_ref: '126710BLNR',
     condition: 'Brand New',
+    dated: '2026-08',
     price: { amount: 22850, currency: 'SGD' },
     link: 'https://horologymaison.com/collection/',
     permalink: 'https://t.me/timesavenue/3316',
@@ -70,6 +71,7 @@ test('searchTelegram stops at the first page older than since', async () => {
     text: r.text,
     flags: [],
   });
+  assert.deepEqual(results.map((x) => x.dated), ['2024-12', '2026-06', '2026-08', '2026-06', '2026-08']);
   const sold = results.find((x) => x.permalink.endsWith('/3280'));
   assert.equal(sold.link, 'https://t.me/timesavenue/3280');
   assert.deepEqual(sold.flags, ['no_price', 'no_product_link']);

@@ -16,12 +16,27 @@ Finds listings for a watch reference across two source types: Telegram resale ch
    ```
    node <skill-dir>/scripts/sg-watch-search.mjs --model <ref|nickname>[,...] [--since YYYY-MM-DD] [--source telegram|woocommerce|all] [--channels c1,c2] [--sites s1,s2] --json
    ```
-   Output is `{results, warnings, errors}` on stdout, results already sorted newest first; each source error is also echoed to stderr as `[source] message`. Exit 0 means at least one source answered; exit 1 means every source failed, or a usage or config error (message on stderr). A ref that a WooCommerce site's search can't find triggers a full catalog scan of that site, so expect such runs to take tens of seconds.
+   Output is `{results, warnings, errors}` on stdout. Results come sorted by condition tier (New, then Mint, then other stated conditions, then unknown; see **Condition tier** in the glossary), then `dated` newest first (a year-only value after that year's months, `null` last), then price lowest first (SGD before other currencies, never converted, `null` last). Each result's `matched_nickname` is the nickname the user typed that expanded to `matched_ref`, else `null`. Each source error is also echoed to stderr as `[source] message`. Exit 0 means at least one source answered; exit 1 means every source failed, or a usage or config error (message on stderr). A ref that a WooCommerce site's search can't find triggers a full catalog scan of that site, so expect such runs to take tens of seconds.
 5. **Check each result's `flags`** before reporting. Flags never filter results; they mark what to verify. (The one filter: WooCommerce items that look sold, meaning zero/empty price, a `Sold` tag, or out of stock, are dropped before you see them.)
    - `no_price` or `no_product_link`: on WooCommerce, `no_price` means a placeholder price under 1,000 (treat as price on request). On Telegram, read the post's `text`. A promo post (a TikTok plug, a "similar alternatives" roundup) can mention the ref without being a listing. Report it as a listing only if the text reads like one.
    - `partial_ref_match`: only the digits matched; the suffix (dial/bezel variant) is unconfirmed. Report it as a possible match, e.g. "126710, variant not stated".
    - `no_date`: a WooCommerce listing with no date, kept despite `--since`. Say the date is unknown.
-6. **Report** each kept listing, newest first: source, condition, price (with currency as given; the script never converts), link, date. A `null` condition or price is unknown: say so and give the link, never a guessed value. For WooCommerce, `date_posted` is when the listing was created, not a sale date. Then relay every warning (e.g. `page cap reached at <date>; older listings not searched` means that channel was only searched back to that date) and every error, naming the sources that failed so the user knows coverage was incomplete. Done when every result, warning and error has been accounted for.
+6. **Report** each kept listing in the script's order, one group per ref. Never re-sort or regroup. Head each group `REF / Nickname` (`matched_ref` / `matched_nickname`), or `REF` when `matched_nickname` is `null`. Pick the layout by platform:
+   - **List** for messaging platforms (WhatsApp, Telegram, Signal, SMS, Slack; Slack doesn't render Markdown tables), and whenever unsure. One row per listing:
+     ```
+     126710BLNR / Batman
+     - [watchbooksg] 2026-12-02 | Mint | dated 2022-05 | S$23,200 | https://t.me/watchbooksg/76758
+     ```
+     The script's text output (run without `--json`) is already this layout; for messaging platforms you can relay it as-is once the flag rules below are applied.
+   - **Markdown table** for terminals, claude.ai and other Markdown renderers: the group heading on its own line, then a table with columns `source | date_posted | condition | dated | price | link`. Cells hold just the value (no `dated` prefix); put the raw URL in the link cell.
+
+   In both layouts:
+   - An unknown (`null`) value shows as `?`, never a guessed value. `date_posted` shows as the Singapore date `YYYY-MM-DD`. Price keeps the currency as given.
+   - Put `partial_ref_match` listings under a `Possible matches (variant not stated)` sub-heading at the end of their group.
+   - Flags still govern, per step 5: leave out promo posts; show a WooCommerce `no_price` as `price on request`; show a `no_date` listing's date as `?`.
+   - `dated` (`YYYY-MM` or `YYYY`) is when the watch was bought from the manufacturer, the warranty-card date; `date_posted` is when the listing went up. For WooCommerce, `date_posted` is when the listing was created, not a sale date.
+
+   End with a short **Coverage** note: every warning (e.g. `page cap reached at <date>; older listings not searched` means that channel was only searched back to that date) and every error, naming each source that failed so the user knows coverage was incomplete. Done when every result, warning and error has been accounted for.
 
 ## Config
 
@@ -34,6 +49,7 @@ Finds listings for a watch reference across two source types: Telegram resale ch
 ## Caveats
 
 - **Condition and price on Telegram are best-effort regex** over free text. Price assumes SGD unless `USD`/`US$`/`HKD`/`HK$` sits next to the number, and takes the first labelled price (`Price:`, `Our Price`, `Asking Price`), else the first `$` amount of 4+ digits. Check `text` when a value looks off.
+- **Dated is best-effort regex** too. It is read only from a labelled date (`Dated:`, `Purchased On`, `Date of Purchase`, `Warranty Dated On`, `Year :`), in word or numeric form (`October 2026`, `2026 Jun`, `2026/11`), anywhere in a Telegram post or a WooCommerce short description (else its long description, where `houseofwatches.sg` and `horologymaison.com` put it); failing that, a month and year in a Telegram post's first line. Warranty end dates (`valid till`, `ending on`) are never used, and nothing is worked back from them. On `watchexchange.sg` the date is only on the product page, so the script fetches one page per listing that survives `--since`; a failed fetch gives a `dated lookup failed` warning and `dated: null`. A site that states no date in either description (e.g. `chuanwatch.com`) yields `null`.
 - **WooCommerce condition** is taken from the first of: `<li class="new">…</li>` in `short_description`; a product attribute named `Condition`; condition keywords (including `NOS`, `LNIB`) in the short description, then in the product name. The source's wording is kept. A site that states it nowhere yields `null`.
 - **WooCommerce matching** looks at the product name, SKU, short description and the permalink slug (some sites put the ref only in the slug). When a site's search returns nothing for a ref, the script scans the site's whole catalog (up to 20 pages of 100; a warning says if it stopped there). That is slower but finds refs the site's search misses.
 - **WooCommerce dates can be re-post dates.** Some sites (seen on `watchexchange.sg`) update a product's date when they re-post it, so an old listing can show today's date and pass `--since`. Treat `date_posted` there as "last re-posted", not "first listed".

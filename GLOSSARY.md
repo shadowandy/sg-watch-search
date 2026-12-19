@@ -21,8 +21,16 @@ A manufacturer's model number such as `126710BLNR`, compared in normalised form 
 _Avoid_: Model number, SKU (a **Listing**'s SKU is the dealer's own code), model
 
 **Nickname**:
-A collector's name for one or more **References**, such as "Batman" for `126710BLNR` and `116710BLNR`, expanded before searching.
+A collector's name for one or more **References**, such as "Batman" for `126710BLNR` and `116710BLNR`, expanded before searching; a result found through one carries it as `matched_nickname`.
 _Avoid_: Alias, name
+
+**Dated**:
+The month a **Listing**'s watch was first bought from the manufacturer, as the warranty card states it; reported as `dated` (`YYYY-MM`, or `YYYY` when only the year is given), read only from a labelled date (`Dated:`, `Purchased On`, `Date of Purchase`, `Year :`) or a month and year in a Telegram post's first line.
+_Avoid_: Production year, warranty date (that usually means the warranty's end), `date_posted` (when the Listing went up)
+
+**Condition tier**:
+The rank a **Listing**'s stated condition gets when results are sorted, from a case-insensitive exact match on the condition text: tier 1 New (`Unworn`, `Brand New`, `New`, `NOS`), tier 2 Mint (`Mint`, `Very Mint`, `Like New`, `Almost New`, `LNIB`), tier 3 Others (any other stated condition), tier 4 unknown (`null`). NOS is New Old Stock, unworn stock from a past production run; LNIB is Like New In Box.
+_Avoid_: Grade, rating
 
 **Flag**:
 A string on a **Listing** marking something to verify before reporting it (`no_price`, `no_product_link`, `partial_ref_match`, `no_date`); flags never filter results.

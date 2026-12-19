@@ -37,6 +37,7 @@ test('searchWoo queries the Store API by digits and joins dates from WP REST by 
     source_type: 'woocommerce',
     matched_ref: '126710BLNR',
     condition: 'Pre-owned',
+    dated: '2023-12',
     price: { amount: 20300, currency: 'SGD' },
     link: 'https://sgwatches.com.sg/products/gmt-master-ii-batman-returns-126710blnr/',
     permalink: 'https://sgwatches.com.sg/products/gmt-master-ii-batman-returns-126710blnr/',

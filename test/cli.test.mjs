@@ -27,23 +27,26 @@ const liveFetch = () =>
     ['t.me/s/', { body: EMPTY }],
     ['/wc/store/', { body: PRODUCTS, headers: { 'X-WP-TotalPages': '1' } }],
     ['/wp/v2/', { body: DATES }],
+    ['/products/', { body: '<html></html>' }], // product pages, fetched for dated on watchexchange.sg
   ]);
 
-test('text output: one line per listing, newest first', async () => {
+test('text output: grouped by ref, sorted by condition, dated and price; partial matches last', async () => {
   const { code, stdout, stderr } = await run(['--model', 'Batman', '--since', '2026-11-20', '--channels', 'timesavenue'], { fetch: liveFetch() });
   assert.equal(code, 0);
   assert.equal(stderr, '');
   assert.deepEqual(stdout.trim().split('\n'), [
-    '[sgwatches.com.sg] 2026-12-06 | 126710BLNR | Brand New | S$23,900 | https://sgwatches.com.sg/products/gmt-master-ii-bruce-wayne-126710grnr-4/ | flags: partial_ref_match',
-    '[sgwatches.com.sg] 2026-12-01 | 126710BLNR | Pre-owned | S$22,500 | https://sgwatches.com.sg/products/gmt-master-ii-bruce-wayne-126710grnr-3/ | flags: partial_ref_match',
-    '[sgwatches.com.sg] 2026-12-01 | 126710BLNR | Pre-owned | S$20,300 | https://sgwatches.com.sg/products/gmt-master-ii-batman-returns-126710blnr/',
-    '[sgwatches.com.sg] 2026-12-01 | 126710BLNR | Pre-owned | S$21,300 | https://sgwatches.com.sg/products/gmt-master-ii-batgirl-126710blnr-2/',
-    '[sgwatches.com.sg] 2026-12-01 | 126710BLNR | Pre-owned | S$22,500 | https://sgwatches.com.sg/products/gmt-master-ii-batgirl-126710blnr/',
-    '[sgwatches.com.sg] 2026-12-01 | 126710BLNR | Pre-owned | S$22,300 | https://sgwatches.com.sg/products/gmt-master-ii-batgirl-126710blnr-4/',
-    '[sgwatches.com.sg] 2026-12-01 | 126710BLNR | Pre-owned | S$25,200 | https://sgwatches.com.sg/products/gmt-master-ii-bruce-wayne-126710grnr-2/ | flags: partial_ref_match',
-    '[sgwatches.com.sg] 2026-12-01 | 126710BLNR | Unworn | S$26,200 | https://sgwatches.com.sg/products/gmt-master-ii-bruce-wayne-126710grnr/ | flags: partial_ref_match',
-    '[timesavenue] 2026-11-27 | 126710BLNR | Brand New | S$22,850 | https://horologymaison.com/collection/',
-    '[timesavenue] 2026-11-26 | 126710BLNR | Brand New | S$24,300 | https://horologymaison.com/collection/',
+    '126710BLNR / Batman',
+    '- [timesavenue] 2026-11-27 | Brand New | dated 2026-08 | S$22,850 | https://horologymaison.com/collection/',
+    '- [timesavenue] 2026-11-26 | Brand New | dated 2026-06 | S$24,300 | https://horologymaison.com/collection/',
+    '- [sgwatches.com.sg] 2026-12-01 | Pre-owned | dated 2024-07 | S$22,500 | https://sgwatches.com.sg/products/gmt-master-ii-batgirl-126710blnr/',
+    '- [sgwatches.com.sg] 2026-12-01 | Pre-owned | dated 2024-01 | S$22,300 | https://sgwatches.com.sg/products/gmt-master-ii-batgirl-126710blnr-4/',
+    '- [sgwatches.com.sg] 2026-12-01 | Pre-owned | dated 2023-12 | S$20,300 | https://sgwatches.com.sg/products/gmt-master-ii-batman-returns-126710blnr/',
+    '- [sgwatches.com.sg] 2026-12-01 | Pre-owned | dated 2022-01 | S$21,300 | https://sgwatches.com.sg/products/gmt-master-ii-batgirl-126710blnr-2/',
+    'Possible matches (variant not stated)',
+    '- [sgwatches.com.sg] 2026-12-06 | Brand New | dated 2026-11 | S$23,900 | https://sgwatches.com.sg/products/gmt-master-ii-bruce-wayne-126710grnr-4/',
+    '- [sgwatches.com.sg] 2026-12-01 | Unworn | dated 2026-08 | S$26,200 | https://sgwatches.com.sg/products/gmt-master-ii-bruce-wayne-126710grnr/',
+    '- [sgwatches.com.sg] 2026-12-01 | Pre-owned | dated 2026-06 | S$22,500 | https://sgwatches.com.sg/products/gmt-master-ii-bruce-wayne-126710grnr-3/',
+    '- [sgwatches.com.sg] 2026-12-01 | Pre-owned | dated 2025-07 | S$25,200 | https://sgwatches.com.sg/products/gmt-master-ii-bruce-wayne-126710grnr-2/',
   ]);
 });
 
@@ -57,6 +60,7 @@ test('--json output carries results, warnings and errors', async () => {
   assert.deepEqual(Object.keys(out), ['results', 'warnings', 'errors']);
   assert.deepEqual(out.results.map((r) => r.permalink), ['https://t.me/timesavenue/3316', 'https://t.me/timesavenue/3315']);
   assert.equal(out.results[0].text.split('\n')[0], 'Brand New 2026 Aug Rolex GMT Master 2 Stainless Steel 126710BLNR  Oyster "Batman"');
+  assert.deepEqual(out.results.map((r) => r.matched_nickname), [null, null]);
   assert.deepEqual(out.warnings, [{ source: 'model', message: '"Daytona" is not a known nickname or reference; searching it as typed' }]);
   assert.deepEqual(out.errors, []);
 });
@@ -68,12 +72,27 @@ test('--source woocommerce with --sites override skips Telegram', async () => {
   assert.ok(fetch.calls.every((u) => u.startsWith('https://shop.example.com/wp-json/')));
 });
 
-test('warnings, errors and empty results go to stderr; all sources failing exits 1', async () => {
+test('text mode lists warnings and errors under Coverage on stdout; empty results note on stderr; all failing exits 1', async () => {
   const fetch = fakeFetch([['t.me/s/', { status: 502 }]]);
-  const { code, stdout, stderr } = await run(['--model', '5711', '--source', 'telegram', '--channels', 'a,b'], { fetch });
+  const { code, stdout, stderr } = await run(['--model', '5711,Daytona', '--source', 'telegram', '--channels', 'a,b'], { fetch });
   assert.equal(code, 1);
-  assert.equal(stdout, '');
-  assert.equal(stderr, '[a] HTTP 502 for https://t.me/s/a?q=5711\n[b] HTTP 502 for https://t.me/s/b?q=5711\nNo listings found.\n');
+  assert.equal(stdout, [
+    'Coverage',
+    '- [model] "Daytona" is not a known nickname or reference; searching it as typed',
+    '- [a] HTTP 502 for https://t.me/s/a?q=5711',
+    '- [b] HTTP 502 for https://t.me/s/b?q=5711',
+    '- [a] HTTP 502 for https://t.me/s/a?q=DAYTONA',
+    '- [b] HTTP 502 for https://t.me/s/b?q=DAYTONA',
+    '',
+  ].join('\n'));
+  assert.equal(stderr, 'No listings found.\n');
+});
+
+test('--json mode still echoes errors (not warnings) to stderr', async () => {
+  const fetch = fakeFetch([['t.me/s/', { status: 502 }]]);
+  const { code, stderr } = await run(['--model', '5711,Daytona', '--source', 'telegram', '--channels', 'a', '--json'], { fetch });
+  assert.equal(code, 1);
+  assert.equal(stderr, '[a] HTTP 502 for https://t.me/s/a?q=5711\n[a] HTTP 502 for https://t.me/s/a?q=DAYTONA\n');
 });
 
 test('usage errors and invalid config exit 1 with a message', async () => {

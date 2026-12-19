@@ -3,6 +3,7 @@ import { get, decodeHtml, htmlToText, sgDate } from './http.mjs';
 import { queryTerms, matchRef } from './ref.mjs';
 import { extractPrice } from './price.mjs';
 import { extractCondition } from './condition.mjs';
+import { extractDated } from './dated.mjs';
 
 const GENERIC_LINK = /bit\.ly|linktr\.ee|tiktok\.com|wa\.me|wa\.link|whatsapp\.com|facebook\.com|fb\.com|instagram\.com/i;
 export const MAX_PAGES = 15;
@@ -45,6 +46,7 @@ function toResult(channel, ref, match, msg) {
     source_type: 'telegram',
     matched_ref: ref,
     condition: extractCondition(msg.text),
+    dated: extractDated(msg.text),
     price,
     link: msg.productLink ?? msg.permalink,
     permalink: msg.permalink,

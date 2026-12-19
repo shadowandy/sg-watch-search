@@ -1,6 +1,7 @@
 // Run a search across sources: one task per ref x source, at most 4 at a time.
 import { channelName, searchTelegram } from './telegram.mjs';
 import { siteName, searchWoo } from './woocommerce.mjs';
+import { compareResults } from './sort.mjs';
 
 const CONCURRENCY = 4;
 const DEFAULT_TELEGRAM_DAYS = 30;
@@ -18,10 +19,18 @@ async function pool(tasks, limit) {
   return out;
 }
 
-const time = (r) => (r.date_posted ? new Date(r.date_posted).getTime() : -Infinity);
+// Insert matched_nickname right after matched_ref.
+function withNickname(r, nickname) {
+  const out = {};
+  for (const [k, v] of Object.entries(r)) {
+    out[k] = v;
+    if (k === 'matched_ref') out.matched_nickname = nickname;
+  }
+  return out;
+}
 
 // Returns {results, warnings, errors, failed}; `failed` is true when every task failed.
-export async function runSearch({ refs, since, telegram, woocommerce, fetch, userAgent, now = new Date(), maxPages }) {
+export async function runSearch({ refs, nicknameOf = {}, since, telegram, woocommerce, fetch, userAgent, now = new Date(), maxPages }) {
   const sinceDate = since ? new Date(`${since}T00:00:00+08:00`) : undefined;
   const telegramSince = sinceDate ?? new Date(now.getTime() - DEFAULT_TELEGRAM_DAYS * 864e5);
 
@@ -55,9 +64,9 @@ export async function runSearch({ refs, since, telegram, woocommerce, fetch, use
     for (const r of o.value.results) {
       if (seen.has(r.permalink)) continue;
       seen.add(r.permalink);
-      results.push(r);
+      results.push(withNickname(r, nicknameOf[r.matched_ref] ?? null));
     }
   }
-  results.sort((a, b) => time(b) - time(a));
+  results.sort(compareResults);
   return { results, warnings, errors, failed: jobs.length > 0 && errors.length === jobs.length };
 }

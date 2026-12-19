@@ -45,6 +45,7 @@ test('horologymaison.com: "Sold" tag drops items; condition from the name', asyn
 test('watchexchange.sg: zero search results trigger a catalog scan; ref matched in the slug; Condition attribute', async () => {
   const fetch = site(json('wc-watchexchange-catalog.json'), json('wp-watchexchange-dates.json'), [
     ['search=', { body: json('wc-watchexchange-search-empty.json'), headers: { 'X-WP-TotalPages': '0' } }],
+    ['/watches/', { body: '<html></html>' }],
   ]);
   const { results, warnings } = await searchWoo({ site: 'watchexchange.sg', ref: '116710BLNR', fetch });
   assert.deepEqual(warnings, []);
@@ -60,9 +61,41 @@ test('watchexchange.sg: zero search results trigger a catalog scan; ref matched 
   assert.equal(results[0].sku, 'Z31505');
 });
 
+test('watchexchange.sg: dated read from each matched product page, after since', async () => {
+  const page = fixture('wx-page-z31375.html');
+  const fetch = site(json('wc-watchexchange-catalog.json'), json('wp-watchexchange-dates.json'), [
+    ['search=', { body: [], headers: { 'X-WP-TotalPages': '0' } }],
+    ['-z31505/', { body: page }],
+    ['-z30576/', { body: '<html><p>Condition</p><p>Mint</p></html>' }],
+    ['-z31060/', { status: 503, body: '' }],
+  ]);
+  const { results, warnings } = await searchWoo({ site: 'watchexchange.sg', ref: '116710BLNR', fetch });
+  assert.deepEqual(results.map((r) => r.dated), ['2026-12', null, null]);
+  assert.deepEqual(warnings, [{
+    source: 'watchexchange.sg',
+    message: 'dated lookup failed: HTTP 503 for https://watchexchange.sg/watches/rolex/gmt-master-ii/gmt-master-ii-oyster-116710ln-z31060/',
+  }]);
+  const pages = fetch.calls.filter((u) => u.includes('/watches/'));
+  assert.equal(pages.length, 3, 'only matched listings are fetched');
+  const later = site(json('wc-watchexchange-catalog.json'), json('wp-watchexchange-dates.json'), [
+    ['search=', { body: [], headers: { 'X-WP-TotalPages': '0' } }],
+    ['/watches/', { body: page }],
+  ]);
+  await searchWoo({ site: 'watchexchange.sg', ref: '116710BLNR', fetch: later, since: new Date('2026-12-18T00:00:00+08:00') });
+  assert.deepEqual(later.calls.filter((u) => u.includes('/watches/')).map((u) => u.split('/').at(-2)),
+    ['gmt-master-ii-oyster-116710ln-z31060'], 'listings dropped by since are not fetched');
+});
+
+test('other sites read dated from short_description and never fetch product pages', async () => {
+  const fetch = site(json('wc-houseofwatches-126710.json'), json('wp-houseofwatches-dates.json'));
+  await searchWoo({ site: 'houseofwatches.sg', ref: '126710BLNR', fetch });
+  assert.equal(fetch.calls.filter((u) => !u.includes('/wp-json/')).length, 0);
+});
+
 test('catalog scan reuses one fetch per site via a shared cache', async () => {
   const fetch = site(json('wc-watchexchange-catalog.json'), json('wp-watchexchange-dates.json'), [
     ['search=', { body: [], headers: { 'X-WP-TotalPages': '0' } }],
+    ['/watches/', { body: '<html></html>' }],
   ]);
   const cache = new Map();
   await searchWoo({ site: 'watchexchange.sg', ref: '116710BLNR', fetch, cache });
@@ -104,4 +137,17 @@ test('requests carry the given User-Agent', async () => {
   };
   await searchWoo({ site: 's.example', ref: '5711', fetch, userAgent: 'TestAgent/1.0' });
   assert.ok(seen.length > 0 && seen.every((ua) => ua === 'TestAgent/1.0'));
+});
+
+test('dated falls back to the long description (houseofwatches.sg, horologymaison.com wording)', async () => {
+  const base = { sku: '', short_description: '<p>Brand New</p>', prices: { price: '2815000', currency_code: 'SGD', currency_minor_unit: 2 } };
+  const products = [
+    { ...base, id: 1, name: 'Rolex Gmt Master II Rootbeer Oyster 126711CHNR',
+      description: '<p><strong>Condition:</strong> Brand New<br /><strong>Dated:</strong> November 2026<br /><strong>Warranty Coverage:</strong> Rolex International 5 Years Warranty valid till November 2031</p>' },
+    { ...base, id: 2, name: 'New Rolex 126711CHNR', description: '<p>Box w Warranty Card &amp; Booklets</p>\n<p>Dated:</p>\n<p>2026 Aug</p>' },
+    { ...base, id: 3, name: 'Rolex 126711CHNR', short_description: '<p>Originally Purchased On JAN 2022</p>', description: '<p>Dated: May 2020</p>' },
+    { ...base, id: 4, name: 'Rolex 126711CHNR', description: '' },
+  ].map((p) => ({ ...p, permalink: `https://s.example/p/x-126711chnr-${p.id}/` }));
+  const { results } = await searchWoo({ site: 's.example', ref: '126711CHNR', fetch: site(products, []) });
+  assert.deepEqual(results.map((r) => r.dated), ['2026-11', '2026-08', '2022-01', null], 'short_description wins over description');
 });
