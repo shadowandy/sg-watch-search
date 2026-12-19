@@ -1,6 +1,7 @@
 // Run a search across sources: one task per ref x source, at most 4 at a time.
 import { channelName, searchTelegram } from './telegram.mjs';
 import { siteName, searchWoo } from './woocommerce.mjs';
+import { searchShopify } from './shopify.mjs';
 import { compareResults } from './sort.mjs';
 
 const CONCURRENCY = 4;
@@ -30,11 +31,15 @@ function withNickname(r, nickname) {
 }
 
 // Returns {results, warnings, errors, failed}; `failed` is true when every task failed.
-export async function runSearch({ refs, nicknameOf = {}, since, telegram, woocommerce, fetch, userAgent, now = new Date(), maxPages }) {
+// `sleep` paces Shopify catalogue crawls; tests pass a no-op.
+export async function runSearch({
+  refs, nicknameOf = {}, since, telegram, woocommerce, shopify = [], fetch, userAgent, now = new Date(), maxPages, sleep,
+}) {
   const sinceDate = since ? new Date(`${since}T00:00:00+08:00`) : undefined;
   const telegramSince = sinceDate ?? new Date(now.getTime() - DEFAULT_TELEGRAM_DAYS * 864e5);
 
   const catalogCache = new Map();
+  const shopifyCache = new Map();
   const jobs = [];
   for (const ref of refs) {
     for (const c of telegram) {
@@ -43,6 +48,9 @@ export async function runSearch({ refs, nicknameOf = {}, since, telegram, woocom
     }
     for (const site of woocommerce) {
       jobs.push({ source: siteName(site), run: () => searchWoo({ site, ref, since: sinceDate, fetch, userAgent, cache: catalogCache }) });
+    }
+    for (const site of shopify) {
+      jobs.push({ source: siteName(site), run: () => searchShopify({ site, ref, since: sinceDate, fetch, userAgent, cache: shopifyCache, sleep }) });
     }
   }
 

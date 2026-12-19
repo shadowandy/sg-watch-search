@@ -9,15 +9,21 @@ const MM = '(0?[1-9]|1[0-2])(?!\\d)';
 const FORMS = [
   { re: new RegExp(`^${YEAR}\\s+${MONTH}`, 'i'), y: 1, m: 2 }, // 2026 Jun
   { re: new RegExp(`^${MONTH}\\.?,?\\s*${YEAR}`, 'i'), y: 2, m: 1 }, // October 2026
+  { re: new RegExp(`^\\d{1,2}\\s+${MONTH}\\.?,?\\s*${YEAR}`, 'i'), y: 2, m: 1 }, // 3 Dec 2026 (day dropped)
   { re: new RegExp(`^${YEAR}\\s*[/.-]\\s*${MM}`), y: 1, m: 2, numeric: true }, // 2026/11
   { re: new RegExp(`^${MM}\\s*[/.-]\\s*${YEAR}`), y: 2, m: 1, numeric: true }, // 11/2026
   { re: new RegExp(`^${YEAR}`), y: 1 }, // 2021
 ];
 
 // A label naming the purchase or warranty-card date. Warranty *end* wording ("valid till",
-// "ending on") is deliberately absent. "Year" counts only with a colon ("Year : 2023 Oct"),
-// so "5 Year Warranty 2031" does not.
-const LABEL = /\b(?:(?:date\s+of\s+purchase|(?:originally\s+)?purchased|dated)(?:\s+on)?\s*[:\-–]?|year\s*:)\s*\(?\s*/gi;
+// "ending on") is deliberately absent. "Year" counts only with a colon ("Year : 2023 Oct",
+// watchdistrict.store's "Series / Year:" and "Year / Series:"), so "5 Year Warranty 2031" does not.
+// A leading serial ("AN Series / Nov 2019") is skipped; an estimate ("Est. 2019") is never dated.
+const SERIAL = String.raw`(?:[\w.]+\s+seri(?:es|al)\s*\/\s*)?`;
+const LABEL = new RegExp(
+  String.raw`\b(?:(?:date\s+of\s+purchase|(?:originally\s+)?purchased|dated)(?:\s+on)?\s*[:\-–]?|year\s*(?:\/\s*series\s*)?:\s*${SERIAL})\s*\(?\s*`,
+  'gi',
+);
 
 function monthNumber(m, numeric) {
   return String(numeric ? Number(m) : MONTHS.indexOf(m.slice(0, 3).toLowerCase()) + 1).padStart(2, '0');

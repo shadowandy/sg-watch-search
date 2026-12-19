@@ -18,7 +18,7 @@ test('userConfigPath: env var wins, else ~/.config/sg-watch-search/config.json',
 
 test('missing user config falls back to the bundled lists and nicknames', () => {
   const cfg = loadConfig({ env: {}, home: '/home/u', readFile: reader({}) });
-  assert.deepEqual(cfg, { telegram: BUNDLED.telegram, woocommerce: BUNDLED.woocommerce, userAgent: BUNDLED.userAgent, nicknames: NICKS });
+  assert.deepEqual(cfg, { telegram: BUNDLED.telegram, woocommerce: BUNDLED.woocommerce, shopify: BUNDLED.shopify, userAgent: BUNDLED.userAgent, nicknames: NICKS });
 });
 
 test('user lists replace bundled lists wholesale; absent keys fall back', () => {
@@ -30,6 +30,12 @@ test('user lists replace bundled lists wholesale; absent keys fall back', () => 
     env: {}, home: '/h', readFile: reader({ '/h/.config/sg-watch-search/config.json': '{"woocommerce": []}' }),
   });
   assert.deepEqual(empty.woocommerce, []);
+  const shop = loadConfig({
+    env: {}, home: '/h', readFile: reader({ '/h/.config/sg-watch-search/config.json': '{"shopify": ["mine.example"]}' }),
+  });
+  assert.deepEqual(shop.shopify, ['mine.example']);
+  assert.deepEqual(shop.woocommerce, BUNDLED.woocommerce);
+  assert.deepEqual(cfg.shopify, BUNDLED.shopify);
 });
 
 test('user nicknames merge over bundled ones, user wins', () => {
@@ -47,6 +53,7 @@ test('invalid user config throws a clear error', () => {
   assert.throws(load('[]'), /Invalid config \/c\.json: must be a JSON object/);
   assert.throws(load('{"telegram": "timesavenue"}'), /"telegram" must be an array of strings/);
   assert.throws(load('{"woocommerce": [1]}'), /"woocommerce" must be an array of strings/);
+  assert.throws(load('{"shopify": "watchdistrict.store"}'), /"shopify" must be an array of strings/);
   assert.throws(load('{"nicknames": {"Pepsi": "126710BLRO"}}'), /"nicknames" must map names to arrays of strings/);
   assert.throws(load('{"userAgent": ["x"]}'), /"userAgent" must be a non-empty string/);
   assert.throws(load('{"userAgent": ""}'), /"userAgent" must be a non-empty string/);
@@ -60,10 +67,11 @@ test('user userAgent replaces the bundled one', () => {
 });
 
 test('bundled config matches the agreed source lists and User-Agent, in key order', () => {
-  assert.deepEqual(Object.keys(BUNDLED), ['telegram', 'woocommerce', 'userAgent']);
+  assert.deepEqual(Object.keys(BUNDLED), ['telegram', 'woocommerce', 'shopify', 'userAgent']);
   assert.deepEqual(BUNDLED, {
     telegram: ['houseofwatches_sg', 'watchbooksg', 'Brightime', 'HengWatch', 'timesavenue', 'ChuanwatchSG', 'watchplayboypteltd'],
     woocommerce: ['https://sgwatches.com.sg', 'https://houseofwatches.sg', 'https://chuanwatch.com', 'https://horologymaison.com', 'https://watchexchange.sg', 'https://www.brightime.sg'],
+    shopify: ['https://watchdistrict.store'],
     userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36',
   });
 });

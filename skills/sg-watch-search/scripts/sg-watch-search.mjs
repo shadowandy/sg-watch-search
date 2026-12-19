@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Search Singapore grey-market watch listings on Telegram channels and WooCommerce
-// dealer sites by reference number or nickname. See ../SKILL.md.
+// Search Singapore grey-market watch listings on Telegram channels and WooCommerce and
+// Shopify dealer sites by reference number or nickname. See ../SKILL.md.
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, USAGE } from './lib/args.mjs';
@@ -16,6 +16,7 @@ export async function main(argv, io = {}) {
     home,
     readFile,
     now = new Date(),
+    sleep,
     stdout = (s) => process.stdout.write(s),
     stderr = (s) => process.stderr.write(s),
   } = io;
@@ -31,9 +32,13 @@ export async function main(argv, io = {}) {
   }
 
   const { refs, nicknameOf, warnings: modelWarnings } = expandModels(args.model, config.nicknames);
-  const telegram = args.source === 'woocommerce' ? [] : args.channels ?? config.telegram;
-  const woocommerce = args.source === 'telegram' ? [] : args.sites ?? config.woocommerce;
-  const out = await runSearch({ refs, nicknameOf, since: args.since, telegram, woocommerce, fetch, userAgent: config.userAgent, now });
+  const wanted = (type) => args.source === 'all' || args.source === type;
+  const telegram = wanted('telegram') ? args.channels ?? config.telegram : [];
+  const woocommerce = wanted('woocommerce') ? args.sites ?? config.woocommerce : [];
+  const shopify = wanted('shopify') ? args.shopifySites ?? config.shopify : [];
+  const out = await runSearch({
+    refs, nicknameOf, since: args.since, telegram, woocommerce, shopify, fetch, userAgent: config.userAgent, now, sleep,
+  });
   const warnings = [...modelWarnings, ...out.warnings];
 
   if (args.json) {

@@ -36,3 +36,19 @@ test('no date, and words that only contain "dated"', () => {
   assert.equal(extractDated('Rolex 126710BLNR\nUpdated: 2026 Jun'), null);
   assert.equal(extractDated('Rolex 126710BLNR\nDated: soon'), null);
 });
+
+test('watchdistrict.store "Series / Year" wordings: day dropped, serial prefix skipped, estimates are not dated', () => {
+  const body = (s) => extractDated(`WD Stock Number: FP1\n${s}\nCondition: Brand New`, { title: false });
+  assert.equal(body('Series / Year: 3 Dec 2026'), '2026-12');
+  assert.equal(body('Series / Year: 30 October 2023'), '2023-10');
+  assert.equal(body('Series/ Year: July 2024'), '2024-07');
+  assert.equal(body('Series / Year: Dec 2026'), '2026-12');
+  assert.equal(body('Series / Year: 2019'), '2019');
+  assert.equal(body('Series / Year: 12 Dec 2022 (Unpolished)'), '2022-12');
+  assert.equal(body('Series / Year: AN Series / Nov 2019'), '2019-11');
+  assert.equal(body('Year / Series: Jan 2020'), '2020-01');
+  assert.equal(body('Series / Year: Undated Est. 2000s'), null);
+  assert.equal(body('Series / Year: Est. 2019'), null);
+  assert.equal(body('Series / Year: 2.1M Serial / Est. 1998'), null);
+  assert.equal(body('Series / Year: S Series / Est. 2016'), null);
+});
