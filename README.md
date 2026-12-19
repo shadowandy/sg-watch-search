@@ -18,7 +18,7 @@ The skill is the folder `skills/sg-watch-search/`. Install it into your agent's 
 
 ```sh
 # With the skills CLI
-npx skills add <owner>/<repo>
+npx skills add shadowandy/sg-watch-search
 
 # Or copy it
 cp -R skills/sg-watch-search ~/.claude/skills/
