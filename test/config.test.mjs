@@ -63,7 +63,7 @@ test('bundled config matches the agreed source lists and User-Agent, in key orde
   assert.deepEqual(Object.keys(BUNDLED), ['telegram', 'woocommerce', 'userAgent']);
   assert.deepEqual(BUNDLED, {
     telegram: ['houseofwatches_sg', 'watchbooksg', 'Brightime', 'HengWatch', 'timesavenue', 'ChuanwatchSG', 'watchplayboypteltd'],
-    woocommerce: ['https://sgwatches.com.sg', 'https://houseofwatches.sg', 'https://chuanwatch.com', 'https://horologymaison.com', 'https://watchexchange.sg'],
+    woocommerce: ['https://sgwatches.com.sg', 'https://houseofwatches.sg', 'https://chuanwatch.com', 'https://horologymaison.com', 'https://watchexchange.sg', 'https://www.brightime.sg'],
     userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36',
   });
 });

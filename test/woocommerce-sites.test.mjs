@@ -151,3 +151,18 @@ test('dated falls back to the long description (houseofwatches.sg, horologymaiso
   const { results } = await searchWoo({ site: 's.example', ref: '126711CHNR', fetch: site(products, []) });
   assert.deepEqual(results.map((r) => r.dated), ['2026-11', '2026-08', '2022-01', null], 'short_description wins over description');
 });
+
+test('www.brightime.sg: Condition attribute, Dated: in short_description, ref in name despite a 116710 slug', async () => {
+  const fetch = site(json('wc-brightime-126710.json'), json('wp-brightime-dates.json'));
+  const { results, warnings } = await searchWoo({ site: 'https://www.brightime.sg', ref: '126710BLNR', fetch });
+  assert.deepEqual(warnings, []);
+  assert.deepEqual(
+    results.map((r) => [r.source, r.permalink.split('/').at(-2), r.condition, r.dated, r.price.amount, r.flags]),
+    [
+      ['www.brightime.sg', 'rolex-gmt-master-ii-126710blnr-batman-5', 'Brand New', '2026-12', 22750, []],
+      ['www.brightime.sg', 'rolex-gmt-master-ii-126710blnr-batman-3', 'Pre-owned', '2023-12', 20350, []],
+      ['www.brightime.sg', 'gmt-master-ii-batman-116710blnr-3-3', 'Brand New', '2026-11', 22650, []],
+    ],
+  );
+  assert.equal(fetch.calls.filter((u) => !u.includes('/wp-json/')).length, 0, 'no product page fetches');
+});

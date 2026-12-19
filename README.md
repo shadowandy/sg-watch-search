@@ -5,7 +5,7 @@ An agent skill (and plain Node CLI) that searches Singapore grey-market watch li
 - **Telegram resale channels**, through the public `t.me/s/<channel>` web preview (no login, no bot token).
 - **WooCommerce dealer sites**, through the public Store API (`/wp-json/wc/store/v1/products`) and WP REST API (`/wp-json/wp/v2/product`).
 
-Ask your agent "is anyone in SG selling a Batman?" and it runs the script, checks the results, and reports source, condition, price, link and date for each listing. Terms used here are defined in [GLOSSARY.md](GLOSSARY.md).
+Ask your agent "is anyone in SG selling a Batman?" and it runs the script, checks the results, and reports source, date posted, condition, dated, price and link for each listing. Terms used here are defined in [GLOSSARY.md](GLOSSARY.md).
 
 ## Requirements
 
@@ -66,22 +66,23 @@ node skills/sg-watch-search/scripts/sg-watch-search.mjs --model Pepsi --source w
 
 ### Text output
 
-One line per listing on stdout, newest first (undated last):
+Results grouped per reference, headed `REF / Nickname` (or `REF` when no nickname was used), one row per listing:
 
 ```
-[<source>] <YYYY-MM-DD|?> | <matched_ref> | <condition|?> | <price|?> | <link>[ | flags: a,b]
+- [<source>] <YYYY-MM-DD|?> | <condition|?> | dated <YYYY-MM|YYYY|?> | <price|?> | <link>
 ```
 
-Prices are formatted as `S$22,800`, `US$1,234` or `HK$…`; `?` means unknown. For example (real output, `--model Batman --since 2026-11-01`, trimmed):
+Within a group, rows are sorted by condition tier (New: Unworn, Brand New, New, NOS; Mint: Mint, Very Mint, Like New, Almost New, LNIB; then other stated conditions; then unknown), then `dated` newest first, then price lowest first (SGD before other currencies). Listings flagged `partial_ref_match` go under `Possible matches (variant not stated)` at the end of their group. Prices are formatted as `S$22,800`, `US$1,234` or `HK$…`; `?` means unknown. For example (real output, `--model Rootbeer --since 2026-12-16`, trimmed):
 
 ```
-[watchexchange.sg] 2026-12-17 | 116710BLNR | NOS | S$18,900 | https://watchexchange.sg/watches/rolex/gmt-master-ii/gmt-master-ii-oyster-116710blnr-z31505/
-[houseofwatches_sg] 2026-12-17 | 126710BLNR | Brand New | S$22,800 | https://t.me/houseofwatches_sg/32289 | flags: no_product_link
-[sgwatches.com.sg] 2026-12-06 | 126710BLNR | Brand New | S$23,900 | https://sgwatches.com.sg/products/gmt-master-ii-bruce-wayne-126710grnr-4/ | flags: partial_ref_match
-[timesavenue] 2026-11-19 | 126710BLNR | Brand New | ? | https://t.me/timesavenue/3300 | flags: no_price,no_product_link
+126711CHNR / Rootbeer
+- [houseofwatches_sg] 2026-12-19 | Brand New | dated 2026-11 | S$28,150 | https://t.me/houseofwatches_sg/32376
+- [houseofwatches.sg] 2026-12-16 | Brand New | dated 2026-11 | S$28,250 | https://houseofwatches.sg/product/rolex-gmt-master-ii-rootbeer-oyster-126711chnr-3/
+- [houseofwatches_sg] 2026-12-18 | Almost New | dated 2024-08 | S$24,250 | https://t.me/houseofwatches_sg/32301
+- [Brightime] 2026-12-16 | Pre-Owned | dated 2025-04 | S$24,650 | https://www.brightime.sg/collections/men/rolex-sport-models-pre-owned/rolex-gmt-master-ii-126711chnr-rootbeer-7/
 ```
 
-Warnings and errors go to stderr as `[source] message`, followed by `No listings found.` when nothing matched. In `--json` mode warnings appear only in the JSON; errors are in the JSON and also echoed to stderr.
+Warnings and errors follow in a `Coverage` section as `- [source] message`. `No listings found.` goes to stderr when nothing matched. In `--json` mode warnings appear only in the JSON; errors are in the JSON and also echoed to stderr.
 
 ### JSON output
 
@@ -92,7 +93,9 @@ Warnings and errors go to stderr as `[source] message`, followed by `No listings
       "source": "timesavenue",
       "source_type": "telegram",
       "matched_ref": "126710BLNR",
+      "matched_nickname": "Batman",
       "condition": "Mint",
+      "dated": "2026-06",
       "price": { "amount": 22800, "currency": "SGD" },
       "link": "<product link or permalink>",
       "permalink": "<t.me post or product permalink>",
@@ -106,7 +109,10 @@ Warnings and errors go to stderr as `[source] message`, followed by `No listings
 }
 ```
 
-- `source_type` is `telegram` or `woocommerce`. `condition`, `price` and `date_posted` may be `null`.
+- `results` are sorted as in the text output (condition tier, then `dated`, then price).
+- `source_type` is `telegram` or `woocommerce`. `condition`, `dated`, `price` and `date_posted` may be `null`.
+- `matched_nickname` is the nickname you typed that expanded to `matched_ref`, else `null`.
+- `dated` is the month the watch was bought from the manufacturer (the warranty-card date), `YYYY-MM` or `YYYY`; `date_posted` is when the listing went up. See SKILL.md for where `dated` is read from.
 - `price.currency` is `SGD`, `USD` or `HKD`. Amounts are never converted.
 - `text` is the raw post text for Telegram results (omitted for WooCommerce). `sku` is present on WooCommerce results only.
 - `link` is the external product link when the post has one, else the permalink.
