@@ -155,7 +155,7 @@ Adding a WooCommerce site: check that `https://<site>/wp-json/wc/store/v1/produc
 ## Development
 
 ```sh
-npm test   # node --test test/
+npm test   # node --test test/*.test.mjs
 ```
 
 - Tests use `node:test` and live in `test/` at the repo root (not shipped in the skill).
