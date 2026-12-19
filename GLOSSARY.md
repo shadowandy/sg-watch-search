@@ -1,19 +1,19 @@
 # sg-watch-search
 
-Searching Singapore grey-market watch listings on Telegram resale channels and WooCommerce dealer sites by watch reference or nickname.
+Searching Singapore grey-market watch listings on Telegram resale channels and WooCommerce and Shopify dealer sites by watch reference or nickname.
 
 ## Language
 
 **Listing**:
-One watch offered for sale on a **Source**: a single Telegram post or a single WooCommerce product. Each search result is one Listing.
+One watch offered for sale on a **Source**: a single Telegram post or a single store product (WooCommerce or Shopify). Each search result is one Listing.
 _Avoid_: Post, product, item, result (except for the JSON field `results`)
 
 **Source**:
-One place Listings are read from: a single Telegram channel or a single WooCommerce site. Errors, warnings and the `source` field are reported per Source.
+One place Listings are read from: a single Telegram channel, a single WooCommerce site or a single Shopify store. Errors, warnings and the `source` field are reported per Source.
 _Avoid_: Retailer, dealer, feed, channel (when a site is meant)
 
 **Source type**:
-The kind of **Source**, either `telegram` or `woocommerce`; it decides how Listings are fetched and which fields they carry.
+The kind of **Source**, `telegram`, `woocommerce` or `shopify`; it decides how Listings are fetched and which fields they carry.
 _Avoid_: Platform, provider, backend
 
 **Reference (ref)**:
@@ -25,7 +25,7 @@ A collector's name for one or more **References**, such as "Batman" for `126710B
 _Avoid_: Alias, name
 
 **Dated**:
-The month a **Listing**'s watch was first bought from the manufacturer, as the warranty card states it; reported as `dated` (`YYYY-MM`, or `YYYY` when only the year is given), read only from a labelled date (`Dated:`, `Purchased On`, `Date of Purchase`, `Year :`) or a month and year in a Telegram post's first line.
+The month a **Listing**'s watch was first bought from the manufacturer, as the warranty card states it; reported as `dated` (`YYYY-MM`, or `YYYY` when only the year is given), read only from a labelled date (`Dated:`, `Purchased On`, `Date of Purchase`, `Year :`, `Series / Year:`, `Year / Series:`) or a month and year in a Telegram post's first line.
 _Avoid_: Production year, warranty date (that usually means the warranty's end), `date_posted` (when the Listing went up)
 
 **Condition tier**:

@@ -7,6 +7,7 @@ const P1 = fixture('tg-timesavenue-126710BLNR-p1.html');
 const EMPTY = fixture('tg-timesavenue-126710-empty.html');
 const PRODUCTS = JSON.parse(fixture('wc-126710.json'));
 const DATES = JSON.parse(fixture('wp-126710-dates.json'));
+const SHOP = JSON.parse(fixture('shop-watchdistrict-126710.json'));
 
 function run(argv, { fetch = fakeFetch([]), files = {} } = {}) {
   let stdout = '';
@@ -16,7 +17,7 @@ function run(argv, { fetch = fakeFetch([]), files = {} } = {}) {
     throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
   };
   return main(argv, {
-    fetch, env: {}, home: '/h', readFile, now: new Date('2026-12-19T12:00:00+08:00'),
+    fetch, env: {}, home: '/h', readFile, now: new Date('2026-12-19T12:00:00+08:00'), sleep: async () => {},
     stdout: (s) => (stdout += s), stderr: (s) => (stderr += s),
   }).then((code) => ({ code, stdout, stderr }));
 }
@@ -28,6 +29,7 @@ const liveFetch = () =>
     ['/wc/store/', { body: PRODUCTS, headers: { 'X-WP-TotalPages': '1' } }],
     ['/wp/v2/', { body: DATES }],
     ['/products/', { body: '<html></html>' }], // product pages, fetched for dated on watchexchange.sg
+    ['/products.json', { body: { products: [] } }],
   ]);
 
 test('text output: grouped by ref, sorted by condition, dated and price; partial matches last', async () => {
@@ -70,6 +72,45 @@ test('--source woocommerce with --sites override skips Telegram', async () => {
   const { code } = await run(['--model', '126710BLNR', '--source', 'woocommerce', '--sites', 'https://shop.example.com/'], { fetch });
   assert.equal(code, 0);
   assert.ok(fetch.calls.every((u) => u.startsWith('https://shop.example.com/wp-json/')));
+});
+
+test('--source shopify crawls the configured Shopify sites only', async () => {
+  const fetch = fakeFetch([
+    [(u) => u.endsWith('page=1'), { body: SHOP }],
+    ['/products.json', { body: { products: [] } }],
+  ]);
+  const { code, stdout } = await run(['--model', '126710BLNR', '--source', 'shopify'], { fetch });
+  assert.equal(code, 0);
+  assert.deepEqual(fetch.calls, [
+    'https://watchdistrict.store/products.json?limit=250&page=1',
+    'https://watchdistrict.store/products.json?limit=250&page=2',
+  ]);
+  assert.deepEqual(stdout.trim().split('\n'), [
+    '126710BLNR',
+    '- [watchdistrict.store] 2026-12-14 | Brand New | dated 2026-12 | S$24,688 | https://watchdistrict.store/products/40mm-rolex-gmtmaster-ii-126710blnr-black-dial-3-dec-2026-fpc2373',
+    '- [watchdistrict.store] 2026-12-16 | Lightly Used | dated 2023-10 | S$20,388 | https://watchdistrict.store/products/40mm-rolex-gmtmaster-ii-126710blnr-black-dial-30-october-2023-fp12594',
+    'Possible matches (variant not stated)',
+    '- [watchdistrict.store] 2026-10-22 | Lightly Used | dated ? | S$24,588 | https://watchdistrict.store/products/40mm-rolex-gmtmaster-ii-126710blro-black-dial-est-2020s-fpc2126',
+  ]);
+});
+
+test('--shopify-sites replaces the Shopify list; the default source all includes Shopify; --sites stays WooCommerce-only', async () => {
+  const fetch = fakeFetch([['/products.json', { body: { products: [] } }], ['/wc/store/', { body: [], headers: { 'X-WP-TotalPages': '0' } }]]);
+  await run(['--model', '5711', '--channels', 'a', '--sites', 'w.example', '--shopify-sites', 'a.store,https://b.store/'], { fetch });
+  assert.deepEqual(fetch.calls.filter((u) => u.includes('/products.json')), [
+    'https://a.store/products.json?limit=250&page=1',
+    'https://b.store/products.json?limit=250&page=1',
+  ]);
+  assert.ok(!fetch.calls.some((u) => u.includes('w.example/products.json') || u.includes('a.store/wp-json')));
+  const woo = fakeFetch([['/wc/store/', { body: [], headers: { 'X-WP-TotalPages': '0' } }]]);
+  await run(['--model', '5711', '--source', 'woocommerce', '--sites', 'w.example', '--shopify-sites', 'a.store'], { fetch: woo });
+  assert.ok(woo.calls.every((u) => u.startsWith('https://w.example/wp-json/')));
+});
+
+test('user config replaces the Shopify site list', async () => {
+  const fetch = fakeFetch([['/products.json', { body: { products: [] } }]]);
+  await run(['--model', '5711', '--source', 'shopify'], { fetch, files: { '/h/.config/sg-watch-search/config.json': '{"shopify": ["mine.store"]}' } });
+  assert.deepEqual(fetch.calls, ['https://mine.store/products.json?limit=250&page=1']);
 });
 
 test('text mode lists warnings and errors under Coverage on stdout; empty results note on stderr; all failing exits 1', async () => {

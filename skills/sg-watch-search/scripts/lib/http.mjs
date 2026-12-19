@@ -1,8 +1,8 @@
 // Shared HTTP helpers. `fetch` is always injected so tests never touch the network;
-// the User-Agent comes from the resolved config.
+// the User-Agent comes from the resolved config. A failure carries the response as `res`.
 export async function get(fetch, url, userAgent) {
   const res = await fetch(url, { headers: userAgent ? { 'User-Agent': userAgent } : {} });
-  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+  if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status} for ${url}`), { res });
   return res;
 }
 

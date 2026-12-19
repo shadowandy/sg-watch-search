@@ -77,3 +77,29 @@ test('each result carries matched_nickname right after matched_ref (null when th
   const typed = await runSearch({ refs: ['126710BLNR'], telegram: ['examplechan'], woocommerce: [], fetch, now: NOW });
   assert.ok(typed.results.length > 0 && typed.results.every((r) => r.matched_nickname === null));
 });
+
+test('Shopify sites are crawled once per run across refs; a failed site is a per-Source error', async () => {
+  const WD = JSON.parse(fixture('shop-watchdistrict-126710.json'));
+  const fetch = fakeFetch([
+    [(u) => u.startsWith('https://watchdistrict.store/products.json') && u.endsWith('page=1'), { body: WD }],
+    ['watchdistrict.store/products.json', { body: { products: [] } }],
+    ['down.store', { status: 503, body: '' }],
+  ]);
+  const waits = [];
+  const out = await runSearch({
+    refs: ['126710BLNR', '126710GRNR'], telegram: [], woocommerce: [], shopify: ['watchdistrict.store', 'down.store'],
+    fetch, now: NOW, sleep: async (ms) => void waits.push(ms),
+  });
+  assert.equal(fetch.calls.filter((u) => u.includes('watchdistrict.store')).length, 2, 'page 1 and the empty page 2, once');
+  assert.deepEqual(waits, [250]);
+  assert.deepEqual(out.results.map((r) => [r.source_type, r.matched_ref, r.condition]), [
+    ['shopify', '126710BLNR', 'Brand New'],
+    ['shopify', '126710BLNR', 'Lightly Used'],
+    ['shopify', '126710BLNR', 'Lightly Used'],
+  ]);
+  assert.deepEqual(out.errors, [
+    { source: 'down.store', message: 'HTTP 503 for https://down.store/products.json?limit=250&page=1' },
+    { source: 'down.store', message: 'HTTP 503 for https://down.store/products.json?limit=250&page=1' },
+  ]);
+  assert.equal(out.failed, false);
+});

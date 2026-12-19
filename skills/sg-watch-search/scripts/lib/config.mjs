@@ -13,7 +13,7 @@ const isStrings = (v) => Array.isArray(v) && v.every((s) => typeof s === 'string
 
 function validate(cfg) {
   if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) return 'must be a JSON object';
-  for (const key of ['telegram', 'woocommerce']) {
+  for (const key of ['telegram', 'woocommerce', 'shopify']) {
     if (key in cfg && !isStrings(cfg[key])) return `"${key}" must be an array of strings`;
   }
   if ('userAgent' in cfg && (typeof cfg.userAgent !== 'string' || !cfg.userAgent)) {
@@ -28,7 +28,7 @@ function validate(cfg) {
   return null;
 }
 
-// Returns {telegram, woocommerce, userAgent, nicknames}. Throws on an unreadable or invalid user file.
+// Returns {telegram, woocommerce, shopify, userAgent, nicknames}. Throws on an unreadable or invalid user file.
 export function loadConfig({ env = process.env, home = homedir(), readFile = readFileSync } = {}) {
   const base = bundled('config.json');
   const path = userConfigPath(env, home);
@@ -51,6 +51,7 @@ export function loadConfig({ env = process.env, home = homedir(), readFile = rea
   return {
     telegram: user.telegram ?? base.telegram,
     woocommerce: user.woocommerce ?? base.woocommerce,
+    shopify: user.shopify ?? base.shopify,
     userAgent: user.userAgent ?? base.userAgent,
     nicknames: { ...bundled('nicknames.json'), ...user.nicknames },
   };
