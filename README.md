@@ -20,7 +20,11 @@ The skill is the folder `skills/sg-watch-search/`. Install it into your agent's 
 # With the skills CLI
 npx skills add shadowandy/sg-watch-search
 
-# Or copy it
+# Or download the latest release zip (unpacks to sg-watch-search/)
+curl -sLO https://github.com/shadowandy/sg-watch-search/releases/latest/download/sg-watch-search.zip
+unzip sg-watch-search.zip -d ~/.claude/skills/
+
+# Or copy it from a clone
 cp -R skills/sg-watch-search ~/.claude/skills/
 
 # Or symlink it, to pick up updates from a clone

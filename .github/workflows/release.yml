@@ -1,0 +1,47 @@
+name: Release skill
+
+# Packages skills/sg-watch-search as a zip and publishes it as a GitHub
+# release whenever the skill changes on master (or on manual run).
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'skills/sg-watch-search/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test
+        run: npm test
+
+      - name: Package
+        id: pkg
+        run: |
+          tag="v$(date -u +%Y.%m.%d)-${GITHUB_SHA::7}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          (cd skills && zip -r -X "../sg-watch-search.zip" sg-watch-search -x '*.DS_Store')
+          unzip -l sg-watch-search.zip
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.pkg.outputs.tag }}" sg-watch-search.zip \
+            --target "$GITHUB_SHA" \
+            --title "sg-watch-search ${{ steps.pkg.outputs.tag }}" \
+            --generate-notes
